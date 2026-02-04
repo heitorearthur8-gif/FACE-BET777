@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FACE Bets</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: #e5e7eb;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+header {
+  background: #020617;
+  padding: 20px;
+  width: 100%;
+  max-width: 900px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #22c55e;
+  user-select: none;
+}
+.saldo {
+  background: #022c22;
+  color: #22c55e;
+  text-align: center;
+  padding: 15px;
+  font-size: 20px;
+  font-weight: bold;
+  width: 100%;
+  max-width: 900px;
+  margin-top: 10px;
+  user-select: none;
+}
+
+.container {
+  max-width: 900px;
+  width: 100%;
+  margin: 30px auto 40px;
+  padding: 20px;
+  background: #020617;
+  border-radius: 10px;
+}
+
+.box {
+  margin-bottom: 30px;
+}
+
+h2 {
+  margin-bottom: 15px;
+}
+
+.option, .tema-option {
+  display: flex;
+  justify-content: space-between;
+  background: #1e293b;
+  padding: 12px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  user-select: none;
+}
+
+.option:hover, .tema-option:hover {
+  background: #334155;
+}
+
+.odd {
+  background: #22c55e;
+  color: #022c22;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-weight: bold;
+  user-select: none;
+}
+
+input[type=number] {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 6px;
+  border: none;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 15px;
+  border-radius: 6px;
+  border: none;
+  font-size: 16px;
+  background: #22c55e;
+  color: #022c22;
+  font-weight: bold;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.3s;
+}
+button:hover {
+  background: #16a34a;
+}
+
+.resultado, .animacao {
+  margin-top: 15px;
+  text-align: center;
+  font-size: 18px;
+  min-height: 50px;
+}
+
+.animacao {
+  font-size: 22px;
+  font-weight: bold;
+  min-height: 28px;
+}
+
+.musica-control {
+  margin-top: 10px;
+  text-align: center;
+  user-select: none;
+}
+
+@media (max-width: 600px) {
+  body, .container {
+    padding: 10px;
+  }
+  header {
+    font-size: 22px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>FACE Bets 🎲</header>
+
+<div class="saldo" id="saldo">Saldo fictício: R$ 1000.00</div>
+
+<div class="container">
+
+  <div class="box" id="box-times">
+    <h2>Quem ganha o FACE?</h2>
+
+    <div class="option" onclick="selecionarTime('Desencaixados', 1.7, '🔥')">
+      <span>🔥 Desencaixados</span>
+      <span class="odd">1.70</span>
+    </div>
+    <div class="option" onclick="selecionarTime('Dunamis', 2, '⚔️')">
+      <span>⚔️ Dunamis</span>
+      <span class="odd">2.00</span>
+    </div>
+    <div class="option" onclick="selecionarTime('Nono', 3.55, '😒')">
+      <span>😒 Nono</span>
+      <span class="odd">3.55</span>
+    </div>
+
+    <p id="escolhaTime"></p>
+
+    <input type="number" id="valorTime" placeholder="Valor da aposta no time (R$)" min="0" step="0.01" />
+  </div>
+
+  <div class="box" id="box-temas">
+    <h2>Qual será o tema?</h2>
+
+    <div id="temas-list"></div>
+
+    <p id="escolhaTema" style="margin-top:8px;"></p>
+
+    <input type="number" id="valorTema" placeholder="Valor da aposta no tema (R$)" min="0" step="0.01" />
+  </div>
+
+  <button onclick="apostar()">Fazer apostas</button>
+  <button onclick="simular()">Simular resultado 🎰</button>
+
+  <div class="animacao" id="animacao"></div>
+  <div class="resultado" id="resultado"></div>
+
+  <div class="musica-control">
+    <button id="btnMusica" onclick="toggleMusica()">🎵 Ligar música</button>
+  </div>
+
+</div>
+
+<audio id="musica" loop src="https://cdn.pixabay.com/download/audio/2022/02/28/audio_898fb1b1ed.mp3?filename=retro-game-music-6413.mp3"></audio>
+
+<script>
+let saldo = 1000;
+
+let timeSelecionado = "";
+let oddTime = 0;
+let emojiTime = "";
+let valorApostadoTime = 0;
+
+let temaSelecionado = "";
+let oddTema = 0;
+let valorApostadoTema = 0;
+
+const temas = [
+  {nome: "Bolsonaro", odd: 3.2},
+  {nome: "Vini", odd: 2.5},
+  {nome: "Virginia", odd: 3.8},
+  {nome: "Termino", odd: 2.7},
+  {nome: "Ana", odd: 3.5},
+  {nome: "Alexandre", odd: 4.0},
+  {nome: "Lula", odd: 3.1},
+  {nome: "Bullying", odd: 2.9},
+  {nome: "Desmatamento", odd: 3.6},
+  {nome: "Aliens", odd: 5.0},
+  {nome: "Zika", odd: 4.2},
+  {nome: "Bitcoin", odd: 2.8},
+  {nome: "Futebol", odd: 2.4},
+  {nome: "Eleições", odd: 3.3},
+  {nome: "Greve", odd: 3.0},
+  {nome: "Vacina", odd: 2.9},
+  {nome: "NFT", odd: 4.5},
+  {nome: "Streamer", odd: 3.7},
+  {nome: "Celular", odd: 2.6},
+  {nome: "Carro", odd: 2.5}
+];
+
+function atualizarSaldo() {
+  document.getElementById("saldo").innerText = `Saldo fictício: R$ ${saldo.toFixed(2)}`;
+}
+
+function selecionarTime(nome, odd, emoji) {
+  timeSelecionado = nome;
+  oddTime = odd;
+  emojiTime = emoji;
+  document.getElementById("escolhaTime").innerText = `Selecionado: ${emoji} ${nome} | Odd ${odd}`;
+}
+
+function selecionarTema(nome, odd) {
+  temaSelecionado = nome;
+  oddTema = odd;
+  document.getElementById("escolhaTema").innerText = `Selecionado tema: ${nome} | Odd ${odd}`;
+}
+
+function apostar() {
+  let valTime = Number(document.getElementById("valorTime").value);
+  let valTema = Number(document.getElementById("valorTema").value);
+
+  if (!timeSelecionado && !temaSelecionado) {
+    alert("Escolha pelo menos um time ou um tema para apostar.");
+    return;
+  }
+
+  if (valTime && (valTime <= 0 || valTime > saldo)) {
+    alert("Valor inválido para aposta no time.");
+    return;
+  }
+  if (valTema && (valTema <= 0 || valTema > saldo)) {
+    alert("Valor inválido para aposta no tema.");
+    return;
+  }
+
+  if (valTime + valTema > saldo) {
+    alert("Saldo insuficiente para essas apostas somadas.");
+    return;
+  }
+
+  if (valTime > 0) {
+    saldo -= valTime;
+    valorApostadoTime = valTime;
+  } else {
+    valorApostadoTime = 0;
+  }
+
+  if (valTema > 0) {
+    saldo -= valTema;
+    valorApostadoTema = valTema;
+  } else {
+    valorApostadoTema = 0;
+  }
+
+  atualizarSaldo();
+  document.getElementById("resultado").innerHTML = `<b>Apostas feitas:</b><br>
+    ${valorApostadoTime > 0 ? `Time: ${emojiTime} <b>${timeSelecionado}</b> - R$ ${valorApostadoTime.toFixed(2)}<br>` : ""}
+    ${valorApostadoTema > 0 ? `Tema: <b>${temaSelecionado}</b> - R$ ${valorApostadoTema.toFixed(2)}` : ""}
+  `;
+
+  document.getElementById("valorTime").value = "";
+  document.getElementById("valorTema").value = "";
+}
+
+function simular() {
+  if (valorApostadoTime === 0 && valorApostadoTema === 0) {
+    alert("Faça pelo menos uma aposta antes de simular.");
+    return;
+  }
+
+  let animacao = document.getElementById("animacao");
+  animacao.innerText = "🎰 Rodando apostas...";
+
+  const loopTimes = ["🔥 Desencaixados", "⚔️ Dunamis", "😒 Nono"];
+  const loopTemas = temas.map(t => t.nome);
+
+  let i = 0, j = 0;
+  let loop = setInterval(() => {
+    animacao.innerText = `${loopTimes[i % loopTimes.length]} | Tema: ${loopTemas[j % loopTemas.length]}`;
+    i++;
+    j++;
+  }, 150);
+
+  setTimeout(() => {
+    clearInterval(loop);
+
+    const vencedorTime = loopTimes[Math.floor(Math.random() * loopTimes.length)].split(' ').slice(1).join(' ');
+    const vencedorTema = loopTemas[Math.floor(Math.random() * loopTemas.length)];
+
+    let resultadoHtml = "";
+
+    if (valorApostadoTime > 0) {
+      if (vencedorTime === timeSelecionado) {
+        let ganho = valorApostadoTime * oddTime;
+        saldo += ganho;
+        resultadoHtml += `🏆 Time vencedor: <b>${vencedorTime}</b>! Você ganhou R$ ${ganho.toFixed(2)} 🎉<br>`;
+      } else {
+        resultadoHtml += `❌ Time vencedor: <b>${vencedorTime}</b>. Você perdeu a aposta no time.<br>`;
+      }
+    }
+
+    if (valorApostadoTema > 0) {
+      if (vencedorTema === temaSelecionado) {
+        // pega odd do tema
+        let oddGanha = temas.find(t => t.nome === vencedorTema).odd;
+        let ganho = valorApostadoTema * oddGanha;
+        saldo += ganho;
+        resultadoHtml += `🏆 Tema vencedor: <b>${vencedorTema}</b>! Você ganhou R$ ${ganho.toFixed(2)} 🎉<br>`;
+      } else {
+        resultadoHtml += `❌ Tema vencedor: <b>${vencedorTema}</b>. Você perdeu a aposta no tema.<br>`;
+      }
+    }
+
+    atualizarSaldo();
+    animacao.innerText = "";
+    document.getElementById("resultado").innerHTML = resultadoHtml;
+
+    valorApostadoTime = 0;
+    valorApostadoTema = 0;
+    timeSelecionado = "";
+    temaSelecionado = "";
+    oddTime = 0;
+    oddTema = 0;
+
+    document.getElementById("escolhaTime").innerText = "";
+    document.getElementById("escolhaTema").innerText = "";
+  }, 3500);
+}
+
+function montarListaTemas() {
+  const container = document.getElementById("temas-list");
+  temas.forEach(t => {
+    const div = document.createElement("div");
+    div.classList.add("tema-option");
+    div.innerHTML = `${t.nome} <span class="odd">${t.odd.toFixed(2)}</span>`;
+    div.onclick = () => selecionarTema(t.nome, t.odd);
+    container.appendChild(div);
+  });
+}
+
+const musica = document.getElementById("musica");
+const btnMusica = document.getElementById("btnMusica");
+let tocando = false;
+
+function toggleMusica() {
+  if (tocando) {
+    musica.pause();
+    btnMusica.innerText = "🎵 Ligar música";
+  } else {
+    musica.play();
+    btnMusica.innerText = "🔇 Desligar música";
+  }
+  tocando = !tocando;
+}
+
+window.onload = () => {
+  montarListaTemas();
+  atualizarSaldo();
+};
+</script>
+
+</body>
+</html>
